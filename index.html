@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Student Ledger Directory</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      margin: 40px;
+      background-color: #f3f4f6;
+      color: #333;
+    }
+    .table-container {
+      max-width: 950px;
+      margin: 0 auto;
+      background: #ffffff;
+      padding: 25px;
+      border-radius: 10px;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+    }
+    h2 {
+      color: #1f2937;
+      text-align: center;
+      margin-bottom: 25px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    th, td {
+      padding: 12px 16px;
+      text-align: left;
+      border-bottom: 1px solid #e5e7eb;
+    }
+    th {
+      background-color: #4f46e5;
+      color: white;
+      font-weight: 600;
+      font-size: 14px;
+      text-transform: uppercase;
+    }
+    tr:hover {
+      background-color: #f9fafb;
+    }
+    .btn-link {
+      display: inline-block;
+      padding: 6px 14px;
+      background-color: #10b981;
+      color: white;
+      text-decoration: none;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 500;
+      transition: background 0.2s;
+    }
+    .btn-link:hover {
+      background-color: #059669;
+    }
+    .status-msg {
+      text-align: center;
+      font-size: 16px;
+      color: #6b7280;
+      padding: 20px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="table-container">
+    <h2>Student Account Directory</h2>
+    <div id="status" class="status-msg">Fetching records from Google Sheets...</div>
+    
+    <table id="studentTable" style="display: none;">
+      <thead>
+        <tr>
+          <th>Sl. No.</th>
+          <th>Admission No.</th>
+          <th>Student Name</th>
+          <th>Khata</th>
+        </tr>
+      </thead>
+      <tbody id="tableBody"></tbody>
+    </table>
+  </div>
+
+  <script>
+    // 1. REPLACE THIS WITH YOUR ACTUAL GOOGLE SHEET ID
+    const SHEET_ID = '1gAgWWY99u_-C-23xNNFnWB1PFJxpCEeoLBoH36uEASs';
+    
+    // 2. Specifies the target range (Sheet1, columns A to D)
+    const SHEET_TITLE = 'Sheet1'; 
+    const SHEET_RANGE = 'A2:D'; // Starts at A2 to automatically skip your header row
+
+    const FULL_URL = `https://docs.google.com/spreadsheets/d/${SHEET_ID}/gviz/tq?sheet=${SHEET_TITLE}&range=${SHEET_RANGE}`;
+
+    fetch(FULL_URL)
+      .then(res => res.text())
+      .then(txt => {
+        // The API returns a messy string wrapped in a function call; we parse out the pure JSON object
+        const data = JSON.parse(txt.substring(txt.indexOf("{"), txt.lastIndexOf("}") + 1));
+        const rows = data.table.rows;
+        const tableBody = document.getElementById('tableBody');
+
+        // Iterate through rows and extract cell values
+        rows.forEach(rowData => {
+          const tr = document.createElement('tr');
+          
+          // Fallback to empty string if a cell is blank/null
+          const slNo = rowData.c[0] ? rowData.c[0].v : '';
+          const admNo = rowData.c[1] ? rowData.c[1].v : '';
+          const name = rowData.c[2] ? rowData.c[2].v : '';
+          const khataLink = rowData.c[3] ? rowData.c[3].v : null;
+
+          // Populate row cells
+          tr.innerHTML = `
+            <td>${slNo}</td>
+            <td>${admNo}</td>
+            <td>${name}</td>
+            <td>
+              ${khataLink ? `<a href="${khataLink}" class="btn-link" target="_blank">Open Khatabook</a>` : '<em style="color:#9ca3af;">No link</em>'}
+            </td>
+          `;
+          tableBody.appendChild(tr);
+        });
+
+        // Toggle UI views
+        document.getElementById('status').style.display = 'none';
+        document.getElementById('studentTable').style.display = 'table';
+      })
+      .catch(err => {
+        console.error(err);
+        document.getElementById('status').innerText = "Error loading sheet data. Make sure the Sheet ID is correct and shared to 'Anyone with the link'.";
+      });
+  </script>
+</body>
+</html>
